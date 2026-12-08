@@ -1014,6 +1014,10 @@ type Filter struct {
 // SoftDeleteFilter names the built-in filter of a soft-deleted model.
 const SoftDeleteFilter = "ant.soft_delete"
 
+// DiscriminatorFilter names the built-in filter of a model that shares its table
+// by a discriminator.
+const DiscriminatorFilter = "ant.discriminator"
+
 // DeletedAt is the type of a soft delete field. A model with one is deleted by
 // setting it, and queries skip rows where it is set. In JSON it is null for a
 // live row and the time for a deleted one, as a *time.Time is.

@@ -343,7 +343,7 @@ func (b *ModelBuilder[E]) Discriminator[V comparable](field *V, value V) {
 	b.model.Discriminator, b.model.DiscriminatorValue = f, value
 	column := b.model.Col(f)
 	b.model.Filters = append(b.model.Filters, meta.Filter{
-		Name: "ant.discriminator",
+		Name: meta.DiscriminatorFilter,
 		Build: func(context.Context) (qb.Cond, error) {
 			return qb.Compare{Left: column, Op: qb.OpEq, Right: qb.Param{Value: value}}, nil
 		},
