@@ -110,8 +110,14 @@ jobs:
         with:
           key: golangci
           paths: ~/.cache/golangci-lint
-      - run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest
-      - run: make golangci
+      # The release binary, rather than go install, which builds it from source.
+      # Its minor version follows the one contributors run, which make fmt needs.
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15
+          install-only: true
+          skip-cache: true
+      - run: make golangci GOLANGCI_FLAGS=-v
       # Only main saves its caches, which pull requests then start from.
       - if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/cache/save@v6

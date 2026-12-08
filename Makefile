@@ -78,8 +78,11 @@ vet:
 	go vet -vettool=$(ANTVET) ./...
 	go run -C tools/antfmt . -l $(CURDIR)
 
+# GOLANGCI_FLAGS passes flags to golangci-lint run, such as -v for its timings.
+GOLANGCI_FLAGS ?=
+
 golangci:
-	@for module in $(MODULES); do (cd $$module && golangci-lint run ./...) || exit 1; done
+	@for module in $(MODULES); do (cd $$module && golangci-lint run $(GOLANGCI_FLAGS) ./...) || exit 1; done
 
 staticcheck:
 	staticcheck ./...
