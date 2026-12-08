@@ -117,6 +117,14 @@ jobs:
           version: v2.15
           install-only: true
           skip-cache: true
+      - shell: bash
+        run: |
+          nproc
+          go env GOFLAGS CGO_ENABLED GOCACHE
+          time go build ./...
+          time go vet ./...
+          time go list -export -compiled -deps -test ./... > /dev/null
+          time go list -export -compiled -deps -test ./... > /dev/null
       - run: make golangci GOLANGCI_FLAGS=-v
       # Only main saves its caches, which pull requests then start from.
       - if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
