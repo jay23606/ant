@@ -54,6 +54,19 @@ func TestTxRollsBack(t *testing.T) {
 	})
 }
 
+// A Tx whose callback fails with a rollback that succeeds returns the
+// callback's error unchanged, as the transactions page says (#426).
+func TestTxReturnsCallbackErrorUnchanged(t *testing.T) {
+	testdb.ForEach(t, func(t *testing.T, target testdb.Target) {
+		app := openApp(t, target)
+		boom := errors.New("boom")
+		err := app.Tx(t.Context(), func(tx *AppDB) error {
+			return boom
+		})
+		require.Equal(t, boom, err)
+	})
+}
+
 // touchingPost is a post whose writes touch its user's UpdatedAt.
 type touchingPost struct {
 	ant.Base
