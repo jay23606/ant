@@ -332,7 +332,7 @@ On 2026-11-20 the decisions moved from one file, `docs/DECISIONS.md`, to a file 
 | [83](083-antvet-judges-only-what-it-can-see.md) | antvet judges only what it can see | amended by [175](175-antvet-follows-a-query-built-up-in-a-variable.md) | `antvet` `analyzer` `go-vet` `types-identical` `Find` `Configure` `subquery` `antvet-ignore` |
 | [104](104-a-skill-for-coding-agents-ships-in-the-module.md) | A skill for coding agents ships in the module | active | `skill` `SKILL.md` `llms.txt` `claude-plugin` `agents` `doccheck` |
 | [175](175-antvet-follows-a-query-built-up-in-a-variable.md) | antvet follows a query built up in a variable | active | `antvet` `analyzer` `subquery` `variable` |
-| [191](191-ci-runs-vet-before-the-rest.md) | CI runs vet before the linters and the databases | active | `ci` `github-actions` `lint` `vet` `golangci-lint` `staticcheck` |
+| [191](191-ci-runs-vet-before-the-rest.md) | CI runs vet before the linters and the databases | active | `ci` `github-actions` `lint` `vet` `golangci-lint` `staticcheck` `wsl_v5` |
 
 #### Process and history
 
@@ -875,6 +875,7 @@ Tags on two or more decisions. Search the headers for the rest: `rg -l '^tags: .
 - `WithoutAutoTx`: [31](031-failed-saves.md) [63](063-savechanges-batches-inserts.md)
 - `WithReplicas`: [48](048-replicas.md) [61](061-sessions-take-options.md) [187](187-reads-that-serve-a-write-use-the-primary.md)
 - `WithTracking`: [29](029-sessions.md) [61](061-sessions-take-options.md) [79](079-a-tracking-context-serves-one-operation-at-a-time.md) [120](120-the-root-does-not-track-and-a-session-does.md)
+- `wsl_v5`: [77](077-layout-is-enforced-by-tools.md) [191](191-ci-runs-vet-before-the-rest.md)
 - `zero-value`: [19](019-a-zero-generated-key-means-assign-one.md) [52](052-new-not-null-columns-fill-existing-rows.md) [119](119-an-upserts-update-writes-the-zero-a-default-field-holds.md) [147](147-a-projection-reads-null-into-a-plain-field-as-zero.md) [150](150-a-zero-key-nothing-fills-is-refused.md) [157](157-insert-validation-leaves-zero-default-fields-to-the-database.md) [178](178-a-zero-key-names-a-generator-of-its-own-type.md)
 
 <!-- end of index -->

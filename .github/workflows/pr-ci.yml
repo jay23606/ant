@@ -97,35 +97,54 @@ jobs:
           path: ${{ steps.go.outputs.paths }}
           key: ${{ steps.go.outputs.key }}
 
-  # golangci runs golangci-lint on every module, which also checks the layout
-  # make fmt gives the code.
+  # golangci runs golangci-lint, which checks the layout make fmt gives the code.
+  # wsl_v5 needs types, so golangci-lint first compiles every package and test
+  # (go list -export), and that is nearly all its time: the linters take seconds.
+  # Most of the compiling is ant's own tests, so it runs in two shards side by
+  # side: the value probes, which take the longest, and the rest with the
+  # nested modules.
   golangci:
+    name: golangci (${{ matrix.shard }})
     needs: vet
     if: ${{ !cancelled() && needs.vet.result == 'success' }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [probes, rest]
+    env:
+      # Without inlining the compiler does a third less work. golangci-lint
+      # reads only types from what it compiles, and inlining does not change them.
+      GOFLAGS: -gcflags=all=-l
     steps:
       - uses: actions/checkout@v7
       - id: go
         uses: ./.github/actions/setup-go
         with:
-          key: golangci
+          key: golangci-${{ matrix.shard }}
           paths: ~/.cache/golangci-lint
-      # The release binary, rather than go install, which builds it from source.
-      # Its minor version follows the one contributors run, which make fmt needs.
+      # The release binary installs in a second, where go install built it from
+      # source in over a minute. The minor version is pinned, so a new release
+      # cannot fail lint on its own.
       - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.15
           install-only: true
           skip-cache: true
       - shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
         run: |
-          nproc
-          go env GOFLAGS CGO_ENABLED GOCACHE
-          time go build ./...
-          time go vet ./...
-          time go list -export -compiled -deps -test ./... > /dev/null
-          time go list -export -compiled -deps -test ./... > /dev/null
-      - run: make golangci GOLANGCI_FLAGS=-v
+          probes=./tests/features/value_handling/probes/...
+
+          if [ "$SHARD" = probes ]; then
+            make golangci PACKAGES=$probes
+          else
+            # golangci-lint takes directories, not import paths.
+            dirs=$(go list -f '{{.Dir}}' ./... | grep -v /tests/features/value_handling/probes/ | sed "s|^$PWD|.|" | tr '\n' ' ')
+            make golangci PACKAGES="$dirs"
+            make golangci-modules
+          fi
       # Only main saves its caches, which pull requests then start from.
       - if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/cache/save@v6

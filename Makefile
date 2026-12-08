@@ -19,7 +19,7 @@ integration = go test -count=1 -parallel $(PARALLEL) $(TESTFLAGS) $(or $(TESTS),
 MODULES := . tools/antvet tools/antfmt tools/compare contrib/otel
 NESTED_MODULES := $(filter-out .,$(MODULES))
 
-.PHONY: build tidy deps bench test test-modules lint vet golangci staticcheck fmt db-up db-down dialect-tests test-integration test-pg test-mysql test-mariadb test-sqlite test-mssql
+.PHONY: build tidy deps bench test test-modules lint vet golangci golangci-modules staticcheck fmt db-up db-down dialect-tests test-integration test-pg test-mysql test-mariadb test-sqlite test-mssql
 
 build:
 	@for module in $(MODULES); do (cd $$module && go build -o /dev/null ./...) || exit 1; done
@@ -41,9 +41,9 @@ deps:
 # TESTFLAGS passes flags through, as CI does with make test TESTFLAGS="-v -race -failfast".
 TESTFLAGS ?=
 
-# PACKAGES picks what make test runs in the root module, as CI does to split it
-# across runners. Left at ./..., make test also runs test-modules, since ./...
-# stops at the nested modules.
+# PACKAGES picks what make test and make golangci run on in the root module, as
+# CI does to split them across runners. Left at ./..., they also cover the nested
+# modules (test-modules, golangci-modules), since ./... stops at them.
 PACKAGES ?= ./...
 
 test:
@@ -78,11 +78,13 @@ vet:
 	go vet -vettool=$(ANTVET) ./...
 	go run -C tools/antfmt . -l $(CURDIR)
 
-# GOLANGCI_FLAGS passes flags to golangci-lint run, such as -v for its timings.
-GOLANGCI_FLAGS ?=
-
 golangci:
-	@for module in $(MODULES); do (cd $$module && golangci-lint run $(GOLANGCI_FLAGS) ./...) || exit 1; done
+	golangci-lint run $(PACKAGES)
+	$(if $(filter ./...,$(PACKAGES)),@$(MAKE) --no-print-directory golangci-modules)
+
+# golangci-modules lints the nested modules.
+golangci-modules:
+	@for module in $(NESTED_MODULES); do (cd $$module && golangci-lint run ./...) || exit 1; done
 
 staticcheck:
 	staticcheck ./...
