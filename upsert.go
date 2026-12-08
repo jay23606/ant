@@ -487,6 +487,7 @@ func (t *Table[T]) Upsert(ctx context.Context, e *T, conflict *Conflict) (bool, 
 			// to check.
 			checked = !slices.Contains(n.stamped, model.Version) &&
 				t.versionCheck(model, unsafe.Pointer(e), clause)
+
 			t.guardSet(model, clause)
 
 			stmt := insertStatement(model, unsafe.Pointer(e))
