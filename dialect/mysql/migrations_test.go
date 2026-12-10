@@ -392,20 +392,24 @@ func TestRenameForeignKeyIndex(t *testing.T) {
 		name     string
 		from, to *schema.Schema
 		drops    bool
-	}{{
-		name:  "new key served",
-		from:  owned("pets", "pets_owner_id_fkey"),
-		to:    owned("pets", "pets_owner_fkey", serving),
-		drops: true,
-	}, {
-		name: "new key unserved",
-		from: owned("pets", "pets_owner_id_fkey"),
-		to:   owned("pets", "pets_owner_fkey"),
-	}, {
-		name: "old key served",
-		from: owned("pets", "pets_owner_id_fkey", serving),
-		to:   owned("pets", "pets_owner_fkey", serving),
-	}} {
+	}{
+		{
+			name:  "new key served",
+			from:  owned("pets", "pets_owner_id_fkey"),
+			to:    owned("pets", "pets_owner_fkey", serving),
+			drops: true,
+		},
+		{
+			name: "new key unserved",
+			from: owned("pets", "pets_owner_id_fkey"),
+			to:   owned("pets", "pets_owner_fkey"),
+		},
+		{
+			name: "old key served",
+			from: owned("pets", "pets_owner_id_fkey", serving),
+			to:   owned("pets", "pets_owner_fkey", serving),
+		},
+	} {
 		t.Run(tc.name, func(t *testing.T) {
 			out := script(t, d, tc.from, tc.to)
 			require.Contains(t, out, "ADD CONSTRAINT `pets_owner_fkey` FOREIGN KEY")
