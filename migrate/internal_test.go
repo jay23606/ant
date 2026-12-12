@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/skudra-go/ant/dialect/mysql"
 	"github.com/skudra-go/ant/dialect/postgres"
 	"github.com/skudra-go/ant/schema"
 )
@@ -83,6 +84,21 @@ func TestWithoutMetaCommands(t *testing.T) {
 		"SELECT 1;\n'\\keep';\n",
 		withoutMetaCommands("\\restrict x\nSELECT 1;\n'\\keep';\n\\unrestrict x\n"),
 	)
+}
+
+// mysqldump writes a DROP before each table unless told not to; a baseline that
+// kept it would empty the tables of a database that already has the schema.
+func TestWithoutDrops(t *testing.T) {
+	d, err := schema.Of(mysql.Dialect)
+	require.NoError(t, err)
+
+	text := "DROP TABLE IF EXISTS `customers`;\nCREATE TABLE `customers` (`id` int);\n" +
+		"DROP VIEW IF EXISTS `v`;\nSELECT 'DROP TABLE x';\n" +
+		"-- dropped together\nDROP TABLE IF EXISTS `a`,\n  `b`;\n"
+
+	got, removed := withoutDrops(d, text)
+	require.Equal(t, 3, removed)
+	require.Equal(t, "CREATE TABLE `customers` (`id` int);\nSELECT 'DROP TABLE x';\n-- dropped together\n", got)
 }
 
 // In a terminal, diff asks about each possible rename, and a yes keeps the data.
