@@ -98,6 +98,7 @@ func TestWithoutDrops(t *testing.T) {
 
 	got, removed := withoutDrops(d, text)
 	require.Equal(t, 3, removed)
+
 	require.Equal(
 		t,
 		"CREATE TABLE `customers` (`id` int);\nSELECT 'DROP TABLE x';\n-- dropped together\n",
