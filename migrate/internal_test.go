@@ -98,7 +98,11 @@ func TestWithoutDrops(t *testing.T) {
 
 	got, removed := withoutDrops(d, text)
 	require.Equal(t, 3, removed)
-	require.Equal(t, "CREATE TABLE `customers` (`id` int);\nSELECT 'DROP TABLE x';\n-- dropped together\n", got)
+	require.Equal(
+		t,
+		"CREATE TABLE `customers` (`id` int);\nSELECT 'DROP TABLE x';\n-- dropped together\n",
+		got,
+	)
 }
 
 // In a terminal, diff asks about each possible rename, and a yes keeps the data.
