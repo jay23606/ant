@@ -557,11 +557,10 @@ func (t *Table[T]) Upsert(ctx context.Context, e *T, conflict *Conflict) (bool, 
 		case missed && checked:
 			key, _ := model.KeyOf(unsafe.Pointer(e))
 
-			return false, &ConcurrencyError{
-				Model: model.Type.Name(),
-				Key:   key,
-				by:    conflictNames(model, conflict, unsafe.Pointer(e)),
-			}
+			ce := concurrencyError(model, key)
+			ce.by = conflictNames(model, conflict, unsafe.Pointer(e))
+
+			return false, ce
 		case missed:
 			return false, nil
 		}
@@ -1991,6 +1990,12 @@ func conflictNames(model *meta.Model, conflict *Conflict, e unsafe.Pointer) stri
 		f := model.Column(name)
 		if f == nil {
 			return ""
+		}
+
+		if f.Sensitive {
+			parts = append(parts, name+" [redacted]")
+
+			continue
 		}
 
 		value := f.Value(e)

@@ -2901,7 +2901,7 @@ func (u *unit) readBack(
 
 		key, _ := n.model.KeyOf(n.entity)
 
-		return &ConcurrencyError{Model: n.model.Type.Name(), Key: key}
+		return concurrencyError(n.model, key)
 	}
 
 	dest := make([]any, len(back))
@@ -3110,7 +3110,7 @@ func (u *unit) writeRow(ctx context.Context, to exec.Executor, n *node, w *rowWr
 
 		key, _ := n.model.KeyOf(n.entity)
 
-		return &ConcurrencyError{Model: n.model.Type.Name(), Key: key}
+		return concurrencyError(n.model, key)
 	}
 
 	return nil
