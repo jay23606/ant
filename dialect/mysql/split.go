@@ -182,7 +182,9 @@ func (p parts) Split(d *schema.Dialect, script string) []string {
 
 	start := 0
 	delim := ";"
-	routine, body, cases, words := false, 0, 0, 0
+	// depth counts the BEGIN blocks and CASE statements that are open, and
+	// the expressions a CASE ... END holds, as each END closes the last.
+	routine, depth, words := false, 0, 0
 	last := ""
 	// dot reports that the last token read was a dot, past white space, so
 	// a word after it is a column or table name, as end in NEW.end.
@@ -194,7 +196,7 @@ func (p parts) Split(d *schema.Dialect, script string) []string {
 			out = append(out, statement)
 		}
 
-		routine, body, cases, words, last = false, 0, 0, 0, ""
+		routine, depth, words, last = false, 0, 0, ""
 	}
 
 	for i := 0; i < len(script); {
@@ -210,12 +212,12 @@ func (p parts) Split(d *schema.Dialect, script string) []string {
 			i = skipLine(script, i)
 		case strings.HasPrefix(script[i:], "/*"):
 			i = skipBlock(script, i)
-		case strings.HasPrefix(script[i:], delim) && (body == 0 || delim != ";"):
+		case strings.HasPrefix(script[i:], delim) && (depth == 0 || delim != ";"):
 			flush(i)
 			i += len(delim)
 			start = i
 		case isWord(c):
-			if next, end, ok := delimiterLine(script, i); ok && body == 0 &&
+			if next, end, ok := delimiterLine(script, i); ok && depth == 0 &&
 				len(tokens(p.executed(strings.TrimSpace(script[start:i])), true)) == 0 {
 				delim, i, start = next, end, end
 
@@ -238,26 +240,20 @@ func (p parts) Split(d *schema.Dialect, script string) []string {
 				word == "EVENT"):
 				routine = true
 			case routine && word == "BEGIN":
-				body++
-			case body > 0 && word == "CASE" && last != "END":
-				cases++
-			case body > 0 && last == "END":
-				// END IF, END LOOP, END CASE and the like close what they
-				// name, which was not counted.
-			case body > 0 && word == "END":
+				depth++
+			case depth > 0 && word == "CASE" && last != "END":
+				depth++
+			case depth > 0 && last == "END":
+				// The word after END is what the END closes, as the CASE
+				// in END CASE: it is not a new CASE.
+			case depth > 0 && word == "END":
+				// Each END closes the last BEGIN or CASE opened. END IF,
+				// END LOOP, END WHILE and END REPEAT close constructs that
+				// are not counted.
 				switch nextWord(script, end) {
-				case "CASE":
-					// END CASE closes the CASE statement that counted.
-					if cases > 0 {
-						cases--
-					}
 				case "IF", "LOOP", "WHILE", "REPEAT":
 				default:
-					if cases > 0 {
-						cases--
-					} else {
-						body--
-					}
+					depth--
 				}
 			}
 

@@ -124,6 +124,9 @@ func TestSplitEndWords(t *testing.T) {
 			"  CASE x WHEN 1 THEN SELECT 1; ELSE SELECT 2; END CASE;\nEND;\n" +
 			"INSERT INTO t VALUES (1)"},
 		{"nested block", "CREATE PROCEDURE p() BEGIN BEGIN SELECT 1; END; END;\nSELECT 2"},
+		{"block in a case", "CREATE PROCEDURE p(x INT)\nBEGIN\n" +
+			"  CASE x WHEN 1 THEN BEGIN SELECT CASE WHEN x THEN 1 ELSE 2 END; END; END CASE;\n" +
+			"END;\nSELECT 2;"},
 		{"column named end", "CREATE TRIGGER tr BEFORE UPDATE ON t FOR EACH ROW " +
 			"BEGIN SET NEW.end = 1; END;\nSELECT 2"},
 		{
