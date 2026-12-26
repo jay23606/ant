@@ -38,6 +38,7 @@ type rackDB struct {
 var (
 	racks = ant.Fields[rack]()
 	slots = ant.Fields[slot]()
+	tools = ant.Fields[tool]()
 )
 
 // An include of more parents than SQL Server takes parameters is several
@@ -55,26 +56,58 @@ func TestDiagnosticsCountsASplitIncludeOnce(t *testing.T) {
 			SET IDENTITY_INSERT racks ON;
 			INSERT INTO racks (id) SELECT value FROM GENERATE_SERIES(1, 4000);
 			SET IDENTITY_INSERT racks OFF;
-			INSERT INTO slots (rack_id) SELECT id FROM racks`)
+			INSERT INTO slots (rack_id) SELECT id FROM racks;
+			SET IDENTITY_INSERT tools ON;
+			INSERT INTO tools (id) SELECT id FROM racks;
+			SET IDENTITY_INSERT tools OFF;
+			INSERT INTO rack_tools (rack_id, tool_id) SELECT id, id FROM racks`)
 		require.NoError(t, err)
 
-		var (
-			alerts []ant.Alert
-			reads  int
-		)
+		for name, tc := range map[string]struct {
+			query func(q *ant.Query[rack]) *ant.Query[rack]
+			slots int
+			reads int
+		}{
+			"each include is split": {
+				func(q *ant.Query[rack]) *ant.Query[rack] {
+					return q.Include(&racks.Slots).Include(&racks.Tools)
+				},
+				1,
+				7,
+			},
+			"an ordered include reads by the parents (#725)": {
+				func(q *ant.Query[rack]) *ant.Query[rack] {
+					return q.Include(&racks.Tools, func(q *ant.Query[tool]) *ant.Query[tool] {
+						return q.OrderByDesc(&tools.ID)
+					})
+				},
+				0,
+				5,
+			},
+		} {
+			t.Run(name, func(t *testing.T) {
+				var (
+					alerts []ant.Alert
+					reads  int
+				)
 
-		watched := ant.Diagnose(db, ant.Diagnostics{
-			RepeatLimit: 1,
-			Alert:       func(_ context.Context, a ant.Alert) { alerts = append(alerts, a) },
-		})
-		counted := ant.Session(watched, ant.WithInterceptor(countReads{&reads}))
+				watched := ant.Diagnose(db, ant.Diagnostics{
+					RepeatLimit: 1,
+					Alert: func(_ context.Context, a ant.Alert) {
+						alerts = append(alerts, a)
+					},
+				})
+				counted := ant.Session(watched, ant.WithInterceptor(countReads{&reads}))
 
-		found, err := counted.Racks.Query().Include(&racks.Slots).Include(&racks.Tools).All(ctx)
-		require.NoError(t, err)
-		require.Len(t, found, 4000)
-		require.Len(t, found[3999].Slots, 1)
-		require.GreaterOrEqual(t, reads, 7, "each include is split")
-		require.Empty(t, alerts)
+				found, err := tc.query(counted.Racks.Query()).All(ctx)
+				require.NoError(t, err)
+				require.Len(t, found, 4000)
+				require.Len(t, found[3999].Slots, tc.slots)
+				require.Len(t, found[3999].Tools, 1)
+				require.GreaterOrEqual(t, reads, tc.reads)
+				require.Empty(t, alerts)
+			})
+		}
 	})
 }
 
