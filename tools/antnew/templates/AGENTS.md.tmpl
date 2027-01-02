@@ -1,0 +1,32 @@
+# AGENTS.md
+
+{{.Name}} is a JSON API in Go: {{.RouterTitle}}, {{.DB.Title}}, and the ant ORM.
+
+## Commands
+
+```sh
+{{- if and .Docker (not .DB.File)}}
+docker compose up -d --wait              # the database, which the tests need too
+{{- end}}
+go run ./cmd/migrate diff <what_changed> # after changing a model: writes the SQL file
+go run ./cmd/migrate up                  # applies it
+go vet ./... && go run ./cmd/migrate check && go test ./...   # run before finishing
+```
+
+## Where code goes
+
+- Models and the `DB` type: `{{.Models}}`, a file for each model. A new model needs a line in `DB`, or it has no table.
+- What the program does: `services`, a file for each subject. No HTTP in there. A new service gets a line in `services.go`.
+- Routes: `router`, with the list in `router.go`. A handler reads the request, calls a function, and answers. `answerTo` is the only place that turns an error into a status.
+- Settings: `config.go`, and a line in `.env.example`.
+- Decode a request into a struct of its own, never into a model.
+
+## ant
+
+ant isn't GORM, Bun or ent, and their APIs don't work here. The docs for agents are at <https://antorm.dev/llms.txt>.
+
+- A column is a field pointer: `ant.Eq(&{{.ModelsName}}.Posts.Published, true)`, not a string.
+- `db` tracks nothing and is safe to share. To load a row, change it and save it, use `ant.Session(db)`, one for each request.
+- Never edit a migration that has been applied. Write a new one.
+- `ant.KindOf(err)` says what an error means, for ant's errors and the driver's.
+- An error's text can hold a row's values. Log `ant.SafeErrorText(err)`, and don't send `err.Error()` to a client.

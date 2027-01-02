@@ -1,0 +1,8 @@
+*.test
+*.out
+coverage.txt
+
+# Python bytecode, from running the CI scripts locally.
+__pycache__/
+
+coverage*.txt

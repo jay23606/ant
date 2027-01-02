@@ -1,0 +1,36 @@
+// Command migrate keeps the database's tables in step with the models:
+//
+//	go run ./cmd/migrate diff add_subtitle   # write the SQL for what changed
+//	go run ./cmd/migrate up                  # apply what is pending
+//	go run ./cmd/migrate status
+//
+// It lists every command when run with none.
+package main
+
+import (
+{{- if not .Existing}}
+	"errors"
+	"io/fs"
+	"log"
+
+	"github.com/joho/godotenv"
+{{- end}}
+	"github.com/skudra-go/ant/migrate"
+
+	"{{.Module}}/{{.Models}}"
+	"{{.Module}}/migrations"
+)
+
+func main() {
+{{- if not .Existing}}
+	// DATABASE_URL may be in .env, which doesn't have to exist.
+	if err := godotenv.Load(); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		log.Fatal("read .env: ", err)
+	}
+{{end}}
+	migrate.Main[{{.ModelsName}}.DB]({{.ModelsName}}.Dialect, migrate.Config{
+		// Used where the migrations folder isn't on disk, as on a server.
+		Embedded: migrations.Files,
+		DSN:      {{.ModelsName}}.LocalDSN,
+	})
+}

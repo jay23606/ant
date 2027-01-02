@@ -1,0 +1,64 @@
+package querying
+
+import (
+	"database/sql"
+	"embed"
+	"io/fs"
+	"testing"
+	"testing/fstest"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/skudra-go/ant"
+	"github.com/skudra-go/ant/tests/features/fixture"
+)
+
+//go:embed testdata/*.sql
+var queries embed.FS
+
+// ant.RawFile loads a statement from any fs.FS, including go:embed.
+func TestRawFile(t *testing.T) {
+	fixture.Run(t, func(t *testing.T, db *fixture.AppDB) {
+		fixture.Seed(t, db)
+		ctx := t.Context()
+
+		t.Run("runs the file", func(t *testing.T) {
+			got, err := ant.RawFile[fixture.User](
+				db,
+				queries,
+				"testdata/adults.sql",
+				sql.Named("min", 18),
+			).All(ctx)
+			require.NoError(t, err)
+			require.Equal(t, []string{"Alice", "Carol"}, fixture.Names(got))
+		})
+
+		t.Run("strips a UTF-8 byte order mark", func(t *testing.T) {
+			files := fstest.MapFS{"one.sql": {Data: []byte("\xef\xbb\xbfSELECT 1")}}
+			got, err := ant.RawFile[int](db, files, "one.sql").All(ctx)
+			require.NoError(t, err)
+			require.Equal(t, []int{1}, got)
+		})
+
+		t.Run("a missing file is reported at the terminal call", func(t *testing.T) {
+			query := ant.RawFile[fixture.User](db, queries, "testdata/none.sql")
+			_, err := query.All(ctx)
+			require.ErrorIs(t, err, fs.ErrNotExist)
+			_, err = query.Exec(ctx)
+			require.ErrorIs(t, err, fs.ErrNotExist)
+		})
+
+		t.Run("a nil file system is reported at the terminal call", func(t *testing.T) {
+			var unset *embed.FS
+
+			for _, fsys := range []fs.FS{nil, unset} {
+				query := ant.RawFile[fixture.User](db, fsys, "testdata/adults.sql")
+				_, err := query.All(ctx)
+				require.ErrorIs(t, err, fs.ErrInvalid)
+				require.ErrorContains(t, err, "no file system")
+				_, err = query.Exec(ctx)
+				require.ErrorIs(t, err, fs.ErrInvalid)
+			}
+		})
+	})
+}
